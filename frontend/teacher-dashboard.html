@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard | CampusCare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-layout">
+
+<header class="dashboard-header">
+    <div>
+        <div class="logo">Campus<span>Care</span></div>
+        <p>Teacher / Admin Dashboard</p>
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</header>
+
+<main class="dashboard-content">
+
+    <section class="dashboard-welcome">
+        <h1>Welcome, <span id="staffName">Staff</span> 👋</h1>
+        <p>Monitor complaints and manage campus issues.</p>
+    </section>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <p>Total Complaints</p>
+            <h2 id="totalCount">0</h2>
+        </div>
+        <div class="stat-card">
+            <p>Pending</p>
+            <h2 id="pendingCount">0</h2>
+        </div>
+        <div class="stat-card">
+            <p>In Progress</p>
+            <h2 id="progressCount">0</h2>
+        </div>
+        <div class="stat-card">
+            <p>Resolved</p>
+            <h2 id="resolvedCount">0</h2>
+        </div>
+    </section>
+
+    <section class="dashboard-panel">
+        <h2>Complaint Management</h2>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+            <input
+                type="text"
+                id="searchComplaint"
+                placeholder="Search by student, description or ID..."
+                style="flex:1; min-width:200px; padding:11px; border:1px solid #cbd5e1; border-radius:8px;"
+            >
+
+            <select id="statusFilter"
+                style="padding:11px; border:1px solid #cbd5e1; border-radius:8px;">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="in progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+
+            <button class="dashboard-btn" onclick="loadStaffDashboard()">
+                Refresh
+            </button>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="complaints-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Department</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Update</th>
+                    </tr>
+                </thead>
+                <tbody id="staffComplaintsBody">
+                    <tr>
+                        <td colspan="8" class="empty-state">Loading complaints...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p id="staffMessage" aria-live="polite"></p>
+    </section>
+
+    <section class="dashboard-panel">
+        <h2>Complaint Escalation</h2>
+        <p style="color:#64748b; font-size:14px; margin-bottom:15px;">
+            Run the escalation check for complaints that have remained pending
+            beyond the configured time limit.
+        </p>
+        <button class="dashboard-btn" id="escalateBtn" onclick="runEscalation()">
+            Run Escalation Check
+        </button>
+        <p id="escalationMessage" class="message-box" aria-live="polite"></p>
+    </section>
+
+    <section class="dashboard-panel">
+        <h2>Audit Logs</h2>
+        <p style="color:#64748b; font-size:14px; margin-bottom:18px;">
+            Review recorded complaint status changes.
+        </p>
+
+        <div class="table-wrapper">
+            <table class="complaints-table">
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Complaint ID</th>
+                        <th>Changed By</th>
+                        <th>Action</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="auditLogsBody">
+                    <tr>
+                        <td colspan="5" class="empty-state">Loading audit logs...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p id="auditMessage"></p>
+    </section>
+
+</main>
+
+<script src="script.js"></script>
+
+<script>
+    const staffToken = localStorage.getItem("campuscare_token");
+
+    let allComplaints = [];
+
+    function setStaffText(id, value) {
+        document.getElementById(id).textContent =
+            value === null || value === undefined || value === "" ? "-" : value;
+    }
+
+    function getList(result) {
+        if (Array.isArray(result)) return result;
+        if (Array.isArray(result?.complaints)) return result.complaints;
+        if (Array.isArray(result?.logs)) return result.logs;
+        if (Array.isArray(result?.audit_logs)) return result.audit_logs;
+        if (Array.isArray(result?.items)) return result.items;
+        return [];
+    }
+
+    function normalizedStatus(status) {
+        return String(status || "Pending").toLowerCase().replaceAll("_", " ");
+    }
+
+    function displayStatus(status) {
+        return normalizedStatus(status)
+            .replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function staffMessage(message, success = false) {
+        const element = document.getElementById("staffMessage");
+        element.textContent = message;
+        element.style.color = success ? "#15803d" : "#dc2626";
+    }
+
+    function createCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        row.appendChild(cell);
+        return cell;
+    }
+
+    function updateStaffStats(complaints, stats = {}) {
+        setStaffText("totalCount",
+            stats.total_complaints ?? stats.total ?? complaints.length);
+
+        setStaffText("pendingCount",
+            stats.pending_complaints ??
+            complaints.filter(c => normalizedStatus(c.status) === "pending").length);
+
+        setStaffText("progressCount",
+            stats.in_progress_complaints ??
+            complaints.filter(c => normalizedStatus(c.status) === "in progress").length);
+
+        setStaffText("resolvedCount",
+            stats.resolved_complaints ??
+            complaints.filter(c => normalizedStatus(c.status) === "resolved").length);
+    }
+
+    function renderStaffComplaints() {
+        const tbody = document.getElementById("staffComplaintsBody");
+        const search = document.getElementById("searchComplaint").value.toLowerCase();
+        const filter = document.getElementById("statusFilter").value;
+
+        tbody.replaceChildren();
+
+        const filtered = allComplaints.filter(c => {
+            const status = normalizedStatus(c.status);
+
+            const matchesStatus = filter === "all" || status === filter;
+
+            const searchable = [
+                c.id, c.student_name, c.full_name, c.roll_number,
+                c.department, c.description, c.category, c.priority
+            ].join(" ").toLowerCase();
+
+            return matchesStatus && searchable.includes(search);
+        });
+
+        if (!filtered.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 8;
+            cell.className = "empty-state";
+            cell.textContent = "No matching complaints found.";
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        filtered.forEach(complaint => {
+            const row = document.createElement("tr");
+
+            createCell(row, complaint.id);
+
+            createCell(
+                row,
+                complaint.student_name || complaint.full_name ||
+                complaint.roll_number || "Student"
+            );
+
+            createCell(row, complaint.department);
+            createCell(row, complaint.description);
+            createCell(row, complaint.category);
+
+            const priorityCell = createCell(row, complaint.priority);
+            priorityCell.className =
+                "priority-" + String(complaint.priority || "low").toLowerCase();
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "status-badge";
+
+            const status = normalizedStatus(complaint.status);
+
+            if (status === "resolved") badge.classList.add("status-resolved");
+            else if (status === "in progress") badge.classList.add("status-in-progress");
+            else if (status === "rejected") badge.classList.add("status-rejected");
+
+            badge.textContent = displayStatus(complaint.status);
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement("td");
+
+            const select = document.createElement("select");
+            select.style.padding = "8px";
+            select.style.borderRadius = "6px";
+
+            ["Pending", "In Progress", "Resolved", "Rejected"].forEach(value => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = value;
+
+                if (normalizedStatus(complaint.status) === normalizedStatus(value)) {
+                    option.selected = true;
+                }
+
+                select.appendChild(option);
+            });
+
+            const button = document.createElement("button");
+            button.textContent = "Save";
+            button.className = "dashboard-btn";
+            button.style.marginTop = "6px";
+
+            button.addEventListener("click", async () => {
+                await updateComplaintStatus(complaint.id, select.value, button);
+            });
+
+            actionCell.appendChild(select);
+            actionCell.appendChild(button);
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+        });
+    }
+
+    async function updateComplaintStatus(id, status, button) {
+        button.disabled = true;
+        button.textContent = "Saving...";
+
+        try {
+            const result = await apiRequest(
+                `/complaints/${id}/status`,
+                "PUT",
+                { status },
+                staffToken
+            );
+
+            staffMessage(result.message || "Complaint status updated successfully.", true);
+            await loadStaffDashboard();
+
+        } catch (error) {
+            staffMessage(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Save";
+        }
+    }
+
+    async function loadAuditLogs() {
+        const tbody = document.getElementById("auditLogsBody");
+        tbody.replaceChildren();
+
+        try {
+            const result = await apiRequest("/audit-logs", "GET", null, staffToken);
+            const logs = getList(result);
+
+            if (!logs.length) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 5;
+                cell.className = "empty-state";
+                cell.textContent = "No audit logs available.";
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                return;
+            }
+
+            logs.forEach(log => {
+                const row = document.createElement("tr");
+
+                createCell(row, log.id);
+                createCell(row, log.complaint_id);
+                createCell(row, log.changed_by ?? log.user_id);
+                createCell(row, log.action ?? log.new_status ?? log.status);
+
+                const date = log.created_at ?? log.changed_at ?? log.timestamp;
+                createCell(row, date ? new Date(date).toLocaleString("en-IN") : "-");
+
+                tbody.appendChild(row);
+            });
+
+        } catch (error) {
+            document.getElementById("auditMessage").textContent =
+                "Could not load audit logs: " + error.message;
+        }
+    }
+
+    async function runEscalation() {
+        const button = document.getElementById("escalateBtn");
+        const message = document.getElementById("escalationMessage");
+
+        button.disabled = true;
+        button.textContent = "Checking...";
+
+        try {
+            const result = await apiRequest(
+                "/escalate-complaints",
+                "POST",
+                null,
+                staffToken
+            );
+
+            message.textContent =
+                result.message || "Escalation check completed.";
+
+            message.style.color = "#15803d";
+
+            await loadStaffDashboard();
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.style.color = "#dc2626";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Run Escalation Check";
+        }
+    }
+
+    async function loadStaffDashboard() {
+        try {
+            const user = await checkAuthentication(["teacher", "admin"]);
+
+            if (!user) return;
+
+            setStaffText("staffName", user.full_name);
+
+            const [complaintResult, statsResult] = await Promise.all([
+                apiRequest("/complaints", "GET", null, staffToken),
+                apiRequest("/stats", "GET", null, staffToken).catch(() => ({}))
+            ]);
+
+            allComplaints = getList(complaintResult);
+
+            updateStaffStats(allComplaints, statsResult);
+            renderStaffComplaints();
+
+            await loadAuditLogs();
+
+        } catch (error) {
+            staffMessage("Unable to load dashboard: " + error.message);
+        }
+    }
+
+    document.getElementById("searchComplaint")
+        .addEventListener("input", renderStaffComplaints);
+
+    document.getElementById("statusFilter")
+        .addEventListener("change", renderStaffComplaints);
+
+    loadStaffDashboard();
+</script>
+
+</body>
+</html>

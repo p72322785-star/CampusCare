@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Portal | CampusCare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="logo">Campus<span>Care</span></div>
+        <a href="index.html">← Back to Home</a>
+    </header>
+
+    <main class="auth-container">
+
+        <section class="auth-box">
+
+            <div class="portal-icon auth-icon">👨‍🏫</div>
+
+            <h1>Teacher / Admin Portal</h1>
+
+            <p class="auth-description">
+                Authorized staff login only
+            </p>
+
+            <form id="teacherLoginForm">
+
+                <label>Official Email</label>
+                <input
+                    type="email"
+                    id="teacherEmail"
+                    placeholder="Enter your official email"
+                    required
+                >
+
+                <label>Password</label>
+                <input
+                    type="password"
+                    id="teacherPassword"
+                    placeholder="Enter your password"
+                    required
+                >
+
+                <button type="submit" class="primary-btn">
+                    Login to Dashboard
+                </button>
+
+            </form>
+
+            <p id="teacherMessage"></p>
+
+            <p class="security-note">
+                🔒 This portal is restricted to authorized college staff.
+            </p>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

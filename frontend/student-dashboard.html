@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | CampusCare</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-layout">
+
+    <header class="dashboard-header">
+        <div>
+            <div class="logo">Campus<span>Care</span></div>
+            <p>Student Dashboard</p>
+        </div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
+
+    <main class="dashboard-content">
+
+        <section class="dashboard-welcome">
+            <h1>Welcome, <span id="studentName">Student</span> 👋</h1>
+            <p>Submit complaints and keep track of their progress.</p>
+        </section>
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <p>Total Complaints</p>
+                <h2 id="totalComplaints">0</h2>
+            </div>
+            <div class="stat-card">
+                <p>Pending</p>
+                <h2 id="pendingComplaints">0</h2>
+            </div>
+            <div class="stat-card">
+                <p>In Progress</p>
+                <h2 id="progressComplaints">0</h2>
+            </div>
+            <div class="stat-card">
+                <p>Resolved</p>
+                <h2 id="resolvedComplaints">0</h2>
+            </div>
+        </section>
+
+        <!-- Profile -->
+        <section class="dashboard-panel">
+            <h2>My Profile</h2>
+            <div class="profile-details">
+                <div class="profile-item">
+                    <small>Full Name</small>
+                    <strong id="profileName">Loading...</strong>
+                </div>
+                <div class="profile-item">
+                    <small>Roll Number</small>
+                    <strong id="profileRoll">-</strong>
+                </div>
+                <div class="profile-item">
+                    <small>Email</small>
+                    <strong id="profileEmail">-</strong>
+                </div>
+                <div class="profile-item">
+                    <small>Department</small>
+                    <strong id="profileDepartment">-</strong>
+                </div>
+                <div class="profile-item">
+                    <small>Year</small>
+                    <strong id="profileYear">-</strong>
+                </div>
+                <div class="profile-item">
+                    <small>Account Role</small>
+                    <strong id="profileRole">Student</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Submit Complaint -->
+        <section class="dashboard-panel">
+            <h2>Submit a New Complaint</h2>
+            <p style="color:#64748b; font-size:14px; margin-bottom:18px;">
+                Describe your campus issue clearly. Our system will automatically
+                assign a category and priority.
+            </p>
+
+            <form id="complaintForm">
+                <label for="complaintDescription">Complaint Description</label>
+                <textarea
+                    id="complaintDescription"
+                    minlength="10"
+                    maxlength="5000"
+                    placeholder="Describe the issue you are facing..."
+                    required
+                ></textarea>
+
+                <button type="submit" class="dashboard-btn" id="submitComplaintBtn">
+                    Submit Complaint
+                </button>
+            </form>
+
+            <div id="complaintMessage" aria-live="polite"></div>
+        </section>
+
+        <!-- Complaint History -->
+        <section class="dashboard-panel">
+            <h2>My Complaint History</h2>
+
+            <div class="table-wrapper">
+                <table class="complaints-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="complaintsTableBody">
+                        <tr>
+                            <td colspan="6" class="empty-state">Loading complaints...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+    <script>
+        const studentToken = localStorage.getItem("campuscare_token");
+
+        function setText(id, value) {
+            document.getElementById(id).textContent =
+                value === null || value === undefined || value === ""
+                    ? "-"
+                    : value;
+        }
+
+        function showComplaintMessage(message, success = false) {
+            const box = document.getElementById("complaintMessage");
+            box.textContent = message;
+            box.style.color = success ? "#15803d" : "#dc2626";
+            box.className = "message-box";
+        }
+
+        function normalizeList(result) {
+            if (Array.isArray(result)) return result;
+            if (result && Array.isArray(result.complaints)) return result.complaints;
+            if (result && Array.isArray(result.items)) return result.items;
+            return [];
+        }
+
+        function normalizeStatus(status) {
+            return String(status || "Pending")
+                .toLowerCase()
+                .replaceAll("_", " ")
+                .replace(/\b\w/g, char => char.toUpperCase());
+        }
+
+        function statusClass(status) {
+            const value = String(status || "").toLowerCase().replaceAll("_", " ");
+
+            if (value.includes("resolved")) return "status-resolved";
+            if (value.includes("progress")) return "status-in-progress";
+            if (value.includes("reject")) return "status-rejected";
+
+            return "";
+        }
+
+        function priorityClass(priority) {
+            return "priority-" + String(priority || "low").toLowerCase();
+        }
+
+        function formatDate(value) {
+            if (!value) return "-";
+
+            const date = new Date(value);
+
+            if (Number.isNaN(date.getTime())) return value;
+
+            return date.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        function updateStatistics(complaints, stats = {}) {
+            const total = stats.total_complaints ?? stats.total ?? complaints.length;
+
+            const pending = stats.pending_complaints ??
+                complaints.filter(c => String(c.status).toLowerCase() === "pending").length;
+
+            const progress = stats.in_progress_complaints ??
+                complaints.filter(c => String(c.status).toLowerCase().replaceAll("_", " ") === "in progress").length;
+
+            const resolved = stats.resolved_complaints ??
+                complaints.filter(c => String(c.status).toLowerCase() === "resolved").length;
+
+            setText("totalComplaints", total);
+            setText("pendingComplaints", pending);
+            setText("progressComplaints", progress);
+            setText("resolvedComplaints", resolved);
+        }
+
+        function renderComplaints(complaints) {
+            const tbody = document.getElementById("complaintsTableBody");
+            tbody.replaceChildren();
+
+            if (!complaints.length) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 6;
+                cell.className = "empty-state";
+                cell.textContent = "You have not submitted any complaints yet.";
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                return;
+            }
+
+            complaints.forEach(complaint => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    complaint.id ?? "-",
+                    complaint.description ?? "-",
+                    complaint.category ?? "-",
+                    complaint.priority ?? "-",
+                    normalizeStatus(complaint.status),
+                    formatDate(complaint.created_at)
+                ];
+
+                values.forEach((value, index) => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+
+                    if (index === 3) {
+                        cell.className = priorityClass(complaint.priority);
+                    }
+
+                    if (index === 4) {
+                        const badge = document.createElement("span");
+                        badge.className = "status-badge " + statusClass(complaint.status);
+                        badge.textContent = value;
+                        cell.replaceChildren(badge);
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                tbody.appendChild(row);
+            });
+        }
+
+        async function loadStudentDashboard() {
+            try {
+                const user = await checkAuthentication(["student"]);
+
+                if (!user) return;
+
+                setText("studentName", user.full_name);
+                setText("profileName", user.full_name);
+                setText("profileRoll", user.roll_number);
+                setText("profileEmail", user.email);
+                setText("profileDepartment", user.department);
+                setText("profileYear", user.year ? "Year " + user.year : "-");
+                setText("profileRole", user.role);
+
+                const [complaintResult, statsResult] = await Promise.all([
+                    apiRequest("/complaints", "GET", null, studentToken),
+                    apiRequest("/stats/me", "GET", null, studentToken).catch(() => ({}))
+                ]);
+
+                const complaints = normalizeList(complaintResult);
+
+                updateStatistics(complaints, statsResult);
+                renderComplaints(complaints);
+
+            } catch (error) {
+                showComplaintMessage("Unable to load dashboard: " + error.message);
+            }
+        }
+
+        document.getElementById("complaintForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const description = document.getElementById("complaintDescription").value.trim();
+
+            if (description.length < 10) {
+                showComplaintMessage("Please enter at least 10 characters.");
+                return;
+            }
+
+            const button = document.getElementById("submitComplaintBtn");
+            button.disabled = true;
+            button.textContent = "Submitting...";
+
+            try {
+                const result = await apiRequest(
+                    "/complaints",
+                    "POST",
+                    { description },
+                    studentToken
+                );
+
+                showComplaintMessage(
+                    (result.message || "Complaint submitted successfully!") +
+                    (result.complaint_id ? " Complaint ID: " + result.complaint_id : "") +
+                    (result.category ? " | Category: " + result.category : "") +
+                    (result.priority ? " | Priority: " + result.priority : ""),
+                    true
+                );
+
+                document.getElementById("complaintForm").reset();
+                await loadStudentDashboard();
+
+            } catch (error) {
+                showComplaintMessage(error.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = "Submit Complaint";
+            }
+        });
+
+        loadStudentDashboard();
+    </script>
+
+</body>
+</html>

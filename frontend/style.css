@@ -1,0 +1,613 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: #f4f7fc;
+    color: #172554;
+    display: flex;
+    flex-direction: column;
+}
+
+.navbar {
+    height: 75px;
+    padding: 0 8%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    border-bottom: 1px solid #e5eaf3;
+}
+
+.logo {
+    font-size: 27px;
+    font-weight: 800;
+    color: #172554;
+}
+
+.logo span {
+    color: #2563eb;
+}
+
+.navbar p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.hero {
+    flex: 1;
+    width: 100%;
+    max-width: 1150px;
+    margin: auto;
+    padding: 65px 25px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 65px;
+}
+
+.tagline {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+.welcome h1 {
+    font-size: clamp(38px, 5vw, 58px);
+    line-height: 1.15;
+    font-weight: 800;
+    color: #172554;
+}
+
+.welcome h1 span {
+    color: #2563eb;
+}
+
+.description {
+    margin-top: 22px;
+    max-width: 430px;
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.login-options {
+    background: white;
+    padding: 35px;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(30, 64, 175, 0.08);
+}
+
+.login-options h2 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.login-options > p {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.portal-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px 16px;
+    margin-bottom: 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+    transition: 0.25s ease;
+}
+
+.portal-card:hover {
+    border-color: #2563eb;
+    background: #f8faff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+}
+
+.portal-icon {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #eff6ff;
+    display: grid;
+    place-items: center;
+    font-size: 25px;
+}
+
+.portal-card h3 {
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.portal-card p {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.arrow {
+    margin-left: auto;
+    color: #2563eb;
+    font-size: 24px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 0 5%;
+    }
+
+    .navbar p {
+        font-size: 11px;
+    }
+
+    .hero {
+        grid-template-columns: 1fr;
+        gap: 35px;
+        padding: 45px 20px;
+    }
+
+    .login-options {
+        padding: 25px 20px;
+    }
+
+    .welcome h1 {
+        font-size: 42px;
+    }
+}
+
+@media (max-width: 400px) {
+    .navbar p {
+        display: none;
+    }
+
+    .welcome h1 {
+        font-size: 35px;
+    }
+}
+
+/* Authentication Pages */
+
+.auth-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+.auth-box {
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    padding: 35px;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(30, 64, 175, 0.08);
+}
+
+.auth-icon {
+    margin: 0 auto 18px;
+}
+
+.auth-box h1 {
+    text-align: center;
+    font-size: 25px;
+    color: #172554;
+}
+
+.auth-description {
+    text-align: center;
+    color: #64748b;
+    margin: 10px 0 25px;
+    font-size: 14px;
+}
+
+.auth-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.auth-tabs button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    background: white;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+}
+
+.auth-tabs button.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+}
+
+.auth-box form {
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-box label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #334155;
+}
+
+.auth-box input,
+.auth-box select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+    background: white;
+}
+
+.auth-box input:focus,
+.auth-box select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.primary-btn {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.primary-btn:hover {
+    background: #1d4ed8;
+}
+
+#studentMessage,
+#teacherMessage {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 14px;
+    color: #dc2626;
+}
+
+.security-note {
+    text-align: center;
+    margin-top: 25px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media (max-width: 500px) {
+    .auth-box {
+        padding: 25px 20px;
+    }
+
+    .auth-box h1 {
+        font-size: 21px;
+    }
+}
+
+/* ==============================
+   CAMPUSCARE DASHBOARDS
+================================ */
+
+.dashboard-layout {
+    min-height: 100vh;
+    background: #f4f7fc;
+}
+
+.dashboard-header {
+    background: #ffffff;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 15px;
+}
+
+.dashboard-header h2 {
+    color: #172554;
+    font-size: 22px;
+}
+
+.dashboard-header p {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.dashboard-content {
+    max-width: 1200px;
+    margin: auto;
+    padding: 35px 25px;
+}
+
+.dashboard-welcome {
+    margin-bottom: 25px;
+}
+
+.dashboard-welcome h1 {
+    color: #172554;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.dashboard-welcome p {
+    color: #64748b;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 5px 18px rgba(30, 64, 175, 0.04);
+}
+
+.stat-card p {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.stat-card h2 {
+    color: #172554;
+    font-size: 28px;
+}
+
+.dashboard-panel {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    margin-bottom: 25px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 5px 18px rgba(30, 64, 175, 0.04);
+}
+
+.dashboard-panel h2 {
+    font-size: 19px;
+    color: #172554;
+    margin-bottom: 18px;
+}
+
+.dashboard-panel textarea,
+.dashboard-panel select,
+.dashboard-panel input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    margin-bottom: 15px;
+}
+
+.dashboard-panel textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.dashboard-panel textarea:focus,
+.dashboard-panel select:focus,
+.dashboard-panel input:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.dashboard-btn {
+    background: #2563eb;
+    color: white;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.dashboard-btn:hover {
+    background: #1d4ed8;
+}
+
+.logout-btn {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.logout-btn:hover {
+    background: #fecaca;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.complaints-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.complaints-table th,
+.complaints-table td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+}
+
+.complaints-table th {
+    color: #475569;
+    background: #f8fafc;
+}
+
+.complaints-table td {
+    color: #334155;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-resolved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-in-progress {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.priority-critical {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.priority-high {
+    color: #ea580c;
+    font-weight: 700;
+}
+
+.priority-medium {
+    color: #ca8a04;
+    font-weight: 700;
+}
+
+.priority-low {
+    color: #16a34a;
+    font-weight: 700;
+}
+
+.message-box {
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.empty-state {
+    padding: 25px;
+    text-align: center;
+    color: #64748b;
+}
+
+.profile-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.profile-item {
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 9px;
+}
+
+.profile-item small {
+    color: #64748b;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.profile-item strong {
+    color: #172554;
+}
+
+@media (max-width: 800px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-content {
+        padding: 25px 15px;
+    }
+}
+
+@media (max-width: 500px) {
+    .dashboard-header {
+        padding: 15px;
+    }
+
+    .dashboard-header h2 {
+        font-size: 18px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 23px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 15px;
+    }
+
+    .stat-card h2 {
+        font-size: 23px;
+    }
+
+    .dashboard-panel {
+        padding: 18px 14px;
+    }
+
+    .profile-details {
+        grid-template-columns: 1fr;
+    }
+}
