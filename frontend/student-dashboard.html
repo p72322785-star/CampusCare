@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -75,6 +75,17 @@
             </div>
         </section>
 
+        <!-- Notifications -->
+        <section class="dashboard-panel">
+            <h2>My Notifications 🔔</h2>
+            <p style="color:#64748b; font-size:14px; margin-bottom:15px;">
+                Updates whenever the status of your complaints changes.
+            </p>
+            <div id="notificationsContainer">
+                <p class="empty-state">Loading notifications...</p>
+            </div>
+        </section>
+
         <!-- Submit Complaint -->
         <section class="dashboard-panel">
             <h2>Submit a New Complaint</h2>
@@ -115,15 +126,22 @@
                             <th>Priority</th>
                             <th>Status</th>
                             <th>Date</th>
+                            <th>Timeline</th>
                         </tr>
                     </thead>
                     <tbody id="complaintsTableBody">
                         <tr>
-                            <td colspan="6" class="empty-state">Loading complaints...</td>
+                            <td colspan="7" class="empty-state">Loading complaints...</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+        </section>
+
+        <!-- Timeline display -->
+        <section class="dashboard-panel" id="timelinePanel" hidden>
+            <h2>Complaint Status Timeline</h2>
+            <div id="timelineContainer"></div>
         </section>
 
     </main>
@@ -207,6 +225,7 @@
             setText("resolvedComplaints", resolved);
         }
 
+        // Render complaint history
         function renderComplaints(complaints) {
             const tbody = document.getElementById("complaintsTableBody");
             tbody.replaceChildren();
@@ -214,7 +233,7 @@
             if (!complaints.length) {
                 const row = document.createElement("tr");
                 const cell = document.createElement("td");
-                cell.colSpan = 6;
+                cell.colSpan = 7;
                 cell.className = "empty-state";
                 cell.textContent = "You have not submitted any complaints yet.";
                 row.appendChild(cell);
@@ -252,10 +271,134 @@
                     row.appendChild(cell);
                 });
 
+                // Timeline button
+                const actionCell = document.createElement("td");
+                const timelineButton = document.createElement("button");
+
+                timelineButton.type = "button";
+                timelineButton.textContent = "View";
+                timelineButton.className = "dashboard-btn";
+                timelineButton.style.padding = "7px 12px";
+                timelineButton.style.fontSize = "12px";
+
+                timelineButton.addEventListener("click", () => {
+                    loadTimeline(complaint.id);
+                });
+
+                actionCell.appendChild(timelineButton);
+                row.appendChild(actionCell);
+
                 tbody.appendChild(row);
             });
         }
 
+        // Load student notifications
+        async function loadNotifications() {
+            const container = document.getElementById("notificationsContainer");
+            container.textContent = "Loading notifications...";
+
+            try {
+                const result = await apiRequest(
+                    "/notifications/me",
+                    "GET",
+                    null,
+                    studentToken
+                );
+
+                const notifications = normalizeList(result);
+                container.replaceChildren();
+
+                if (!notifications.length) {
+                    const message = document.createElement("p");
+                    message.className = "empty-state";
+                    message.textContent = "No notifications yet. Status updates will appear here.";
+                    container.appendChild(message);
+                    return;
+                }
+
+                notifications.forEach(notification => {
+                    const card = document.createElement("div");
+
+                    card.style.padding = "14px";
+                    card.style.marginBottom = "12px";
+                    card.style.borderRadius = "10px";
+                    card.style.background = "#f1f5f9";
+                    card.style.borderLeft = "4px solid #2563eb";
+
+                    const message = document.createElement("p");
+                    message.textContent = notification.message || "Your complaint has been updated.";
+
+                    const date = document.createElement("small");
+                    date.textContent = formatDate(notification.changed_at);
+                    date.style.color = "#64748b";
+
+                    card.append(message, date);
+                    container.appendChild(card);
+                });
+
+            } catch (error) {
+                container.textContent = "Unable to load notifications: " + error.message;
+            }
+        }
+
+        // Load complaint timeline
+        async function loadTimeline(complaintId) {
+            const panel = document.getElementById("timelinePanel");
+            const container = document.getElementById("timelineContainer");
+
+            panel.hidden = false;
+            container.textContent = "Loading complaint timeline...";
+
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+            try {
+                const result = await apiRequest(
+                    `/complaints/${complaintId}/timeline`,
+                    "GET",
+                    null,
+                    studentToken
+                );
+
+                const timeline = normalizeList(result);
+                container.replaceChildren();
+
+                if (!timeline.length) {
+                    const message = document.createElement("p");
+                    message.textContent = "No status changes recorded for this complaint yet.";
+                    container.appendChild(message);
+                    return;
+                }
+
+                timeline.forEach(item => {
+                    const entry = document.createElement("div");
+
+                    entry.style.padding = "15px";
+                    entry.style.marginBottom = "12px";
+                    entry.style.borderLeft = "4px solid #2563eb";
+                    entry.style.background = "#f1f5f9";
+                    entry.style.borderRadius = "8px";
+
+                    const heading = document.createElement("h3");
+                    heading.textContent =
+                        normalizeStatus(item.old_status) +
+                        " → " +
+                        normalizeStatus(item.new_status);
+
+                    const date = document.createElement("p");
+                    date.textContent = "Updated: " + (item.changed_at || "-");
+                    date.style.color = "#64748b";
+                    date.style.marginTop = "6px";
+
+                    entry.append(heading, date);
+                    container.appendChild(entry);
+                });
+
+            } catch (error) {
+                container.textContent = "Unable to load timeline: " + error.message;
+            }
+        }
+
+        // Load complete student dashboard
         async function loadStudentDashboard() {
             try {
                 const user = await checkAuthentication(["student"]);
@@ -280,11 +423,15 @@
                 updateStatistics(complaints, statsResult);
                 renderComplaints(complaints);
 
+                // Load notifications alongside dashboard data
+                await loadNotifications();
+
             } catch (error) {
                 showComplaintMessage("Unable to load dashboard: " + error.message);
             }
         }
 
+        // Submit a new complaint
         document.getElementById("complaintForm").addEventListener("submit", async function(event) {
             event.preventDefault();
 
@@ -331,3 +478,4 @@
 
 </body>
 </html>
+```

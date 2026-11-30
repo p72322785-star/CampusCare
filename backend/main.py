@@ -487,6 +487,127 @@ def get_audit_logs(current_user=Depends(require_staff)):
     finally:
         connection.close()
 
+# STUDENT NOTIFICATIONS
+@app.get("/notifications/me")
+def get_my_notifications(current_user=Depends(require_student)):
+
+    connection = get_connection()
+
+    try:
+        rows = connection.execute("""
+            SELECT
+                audit_logs.id,
+                audit_logs.complaint_id,
+                audit_logs.old_status,
+                audit_logs.new_status,
+                audit_logs.changed_at,
+                complaints.description,
+                complaints.category
+            FROM audit_logs
+            JOIN complaints
+                ON complaints.id = audit_logs.complaint_id
+            WHERE complaints.student_id = ?
+            ORDER BY audit_logs.changed_at DESC
+        """, (current_user["id"],)).fetchall()
+
+        notifications = []
+
+        for row in rows:
+            item = dict(row)
+            item["message"] = (
+                f"Your complaint #{item['complaint_id']} "
+                f"status changed from {item['old_status']} "
+                f"to {item['new_status']}."
+            )
+            notifications.append(item)
+
+        return notifications
+
+    finally:
+        connection.close()
+
+
+# COMPLAINT STATUS TIMELINE
+@app.get("/complaints/{complaint_id}/timeline")
+def get_complaint_timeline(
+    complaint_id: int,
+    current_user=Depends(get_current_user)
+):
+
+    connection = get_connection()
+
+    try:
+        complaint = connection.execute("""
+            SELECT id, student_id
+            FROM complaints
+            WHERE id = ?
+        """, (complaint_id,)).fetchone()
+
+        if complaint is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Complaint not found"
+            )
+
+        if (
+            current_user["role"] == "student"
+            and complaint["student_id"] != current_user["id"]
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied"
+            )
+
+        rows = connection.execute("""
+            SELECT
+                id,
+                complaint_id,
+                old_status,
+                new_status,
+                changed_by,
+                changed_at
+            FROM audit_logs
+            WHERE complaint_id = ?
+            ORDER BY changed_at ASC, id ASC
+        """, (complaint_id,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        connection.close()
+
+
+# COMPLAINT ANALYTICS (TEACHER / ADMIN ONLY)
+@app.get("/analytics")
+def get_analytics(current_user=Depends(require_staff)):
+
+    connection = get_connection()
+
+    try:
+        status_rows = connection.execute("""
+            SELECT status, COUNT(*) AS count
+            FROM complaints
+            GROUP BY status
+            ORDER BY status
+        """).fetchall()
+
+        category_rows = connection.execute("""
+            SELECT
+                COALESCE(category, 'Uncategorized') AS category,
+                COUNT(*) AS count
+            FROM complaints
+            GROUP BY category
+            ORDER BY count DESC
+        """).fetchall()
+
+        return {
+            "status_breakdown": [dict(row) for row in status_rows],
+            "category_breakdown": [dict(row) for row in category_rows]
+        }
+
+    finally:
+        connection.close()
+
 
 # MANUAL ESCALATION CHECK (TEACHER / ADMIN ONLY)
 @app.post("/escalate-complaints")

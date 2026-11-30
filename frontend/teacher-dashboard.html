@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -24,6 +24,7 @@
         <p>Monitor complaints and manage campus issues.</p>
     </section>
 
+    <!-- Statistics -->
     <section class="stats-grid">
         <div class="stat-card">
             <p>Total Complaints</p>
@@ -43,6 +44,38 @@
         </div>
     </section>
 
+    <!-- Analytics -->
+    <section class="dashboard-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h2>Complaint Analytics 📊</h2>
+                <p style="color:#64748b; font-size:14px; margin-top:6px;">
+                    Overview of complaints by status and category.
+                </p>
+            </div>
+            <button class="dashboard-btn" onclick="loadAnalytics()">Refresh Analytics</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:25px; margin-top:24px;">
+            <div>
+                <h3 style="margin-bottom:16px;">Status Breakdown</h3>
+                <div id="statusAnalytics">
+                    Loading analytics...
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom:16px;">Category Breakdown</h3>
+                <div id="categoryAnalytics">
+                    Loading analytics...
+                </div>
+            </div>
+        </div>
+
+        <p id="analyticsMessage" style="margin-top:15px;" aria-live="polite"></p>
+    </section>
+
+    <!-- Complaint Management -->
     <section class="dashboard-panel">
         <h2>Complaint Management</h2>
 
@@ -93,6 +126,7 @@
         <p id="staffMessage" aria-live="polite"></p>
     </section>
 
+    <!-- Escalation -->
     <section class="dashboard-panel">
         <h2>Complaint Escalation</h2>
         <p style="color:#64748b; font-size:14px; margin-bottom:15px;">
@@ -105,6 +139,7 @@
         <p id="escalationMessage" class="message-box" aria-live="polite"></p>
     </section>
 
+    <!-- Audit Logs -->
     <section class="dashboard-panel">
         <h2>Audit Logs</h2>
         <p style="color:#64748b; font-size:14px; margin-bottom:18px;">
@@ -194,6 +229,90 @@
             complaints.filter(c => normalizedStatus(c.status) === "resolved").length);
     }
 
+    // Analytics bar renderer
+    function renderAnalyticsBars(containerId, rows, labelKey) {
+        const container = document.getElementById(containerId);
+        container.replaceChildren();
+
+        if (!rows || rows.length === 0) {
+            container.textContent = "No analytics data available.";
+            return;
+        }
+
+        const maxCount = Math.max(...rows.map(item => Number(item.count) || 0), 1);
+
+        rows.forEach(item => {
+            const wrapper = document.createElement("div");
+            wrapper.style.marginBottom = "18px";
+
+            const heading = document.createElement("div");
+            heading.style.display = "flex";
+            heading.style.justifyContent = "space-between";
+            heading.style.marginBottom = "7px";
+            heading.style.fontSize = "14px";
+
+            const label = document.createElement("span");
+            label.textContent = item[labelKey] || "Other";
+
+            const count = document.createElement("strong");
+            count.textContent = item.count;
+
+            heading.append(label, count);
+
+            const track = document.createElement("div");
+            track.style.height = "11px";
+            track.style.background = "#e2e8f0";
+            track.style.borderRadius = "20px";
+            track.style.overflow = "hidden";
+
+            const bar = document.createElement("div");
+            bar.style.height = "100%";
+            bar.style.width = ((Number(item.count) / maxCount) * 100) + "%";
+            bar.style.background = "#2563eb";
+            bar.style.borderRadius = "20px";
+            bar.style.transition = "width 0.3s ease";
+
+            track.appendChild(bar);
+            wrapper.append(heading, track);
+            container.appendChild(wrapper);
+        });
+    }
+
+    // Fetch analytics from backend
+    async function loadAnalytics() {
+        const message = document.getElementById("analyticsMessage");
+        message.textContent = "Loading analytics...";
+
+        try {
+            const result = await apiRequest(
+                "/analytics",
+                "GET",
+                null,
+                staffToken
+            );
+
+            renderAnalyticsBars(
+                "statusAnalytics",
+                result.status_breakdown,
+                "status"
+            );
+
+            renderAnalyticsBars(
+                "categoryAnalytics",
+                result.category_breakdown,
+                "category"
+            );
+
+            message.textContent = "Analytics updated successfully.";
+            message.style.color = "#15803d";
+
+        } catch (error) {
+            message.textContent = "Unable to load analytics: " + error.message;
+            message.style.color = "#dc2626";
+        }
+    }
+
+    // Render complaints and filters
     function renderStaffComplaints() {
         const tbody = document.getElementById("staffComplaintsBody");
         const search = document.getElementById("searchComplaint").value.toLowerCase();
@@ -203,7 +322,6 @@
 
         const filtered = allComplaints.filter(c => {
             const status = normalizedStatus(c.status);
-
             const matchesStatus = filter === "all" || status === filter;
 
             const searchable = [
@@ -316,6 +434,7 @@
         }
     }
 
+    // Audit logs
     async function loadAuditLogs() {
         const tbody = document.getElementById("auditLogsBody");
         tbody.replaceChildren();
@@ -355,6 +474,7 @@
         }
     }
 
+    // Escalation check
     async function runEscalation() {
         const button = document.getElementById("escalateBtn");
         const message = document.getElementById("escalationMessage");
@@ -386,6 +506,7 @@
         }
     }
 
+    // Load complete staff dashboard
     async function loadStaffDashboard() {
         try {
             const user = await checkAuthentication(["teacher", "admin"]);
@@ -404,7 +525,10 @@
             updateStaffStats(allComplaints, statsResult);
             renderStaffComplaints();
 
-            await loadAuditLogs();
+            await Promise.all([
+                loadAuditLogs(),
+                loadAnalytics()
+            ]);
 
         } catch (error) {
             staffMessage("Unable to load dashboard: " + error.message);
@@ -422,3 +546,4 @@
 
 </body>
 </html>
+```
