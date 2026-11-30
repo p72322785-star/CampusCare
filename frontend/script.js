@@ -1,5 +1,4 @@
-
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://campuscare-backend-k9xp.onrender.com";
 
 // Switch student login/register tabs
 function showStudentLogin() {
